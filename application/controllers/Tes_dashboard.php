@@ -239,12 +239,16 @@ class Tes_dashboard extends Tes_Controller {
 									// Mengambil data soal pada test_log 
 									$query_test_log = $this->cbt_tes_soal_model->get_by_testuser_select($tests_users_id, $subject_set->tset_topik_id, 'tessoal_id, soal_id, soal_tipe')->result();
 									foreach ($query_test_log as $test_log) {
-										// Jika tipe soal pilihan ganda
-										if($test_log->soal_tipe==1){
-											// Jika jawaban diacak 
+										// Jika tipe soal pilihan ganda atau multiple choice
+										if($test_log->soal_tipe==1 OR $test_log->soal_tipe==4){
+											// Jika jawaban diacak
 											if($subject_set->tset_acak_jawaban==1){
 												// mendapatkan jawaban dari soal yang ada dengan diacak terlebih dahulu
-												$query_jawaban = $this->cbt_jawaban_model->get_by_soal_limit($test_log->soal_id, $subject_set->tset_jawaban);
+												if($test_log->soal_tipe==4){
+													$query_jawaban = $this->cbt_jawaban_model->get_by_soal_multi_limit($test_log->soal_id, $subject_set->tset_jawaban);
+												}else{
+													$query_jawaban = $this->cbt_jawaban_model->get_by_soal_limit($test_log->soal_id, $subject_set->tset_jawaban);
+												}
 												// Jika jumlah jawaban lebih dari 0
 												if($query_jawaban->num_rows()>0){
 													$query_jawaban = $query_jawaban->result();

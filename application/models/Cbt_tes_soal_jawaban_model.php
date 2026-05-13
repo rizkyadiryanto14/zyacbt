@@ -31,6 +31,25 @@ class Cbt_tes_soal_jawaban_model extends CI_Model{
         $this->db->where('soaljawaban_tessoal_id="'.$tessoal_id.'" AND soaljawaban_jawaban_id!="'.$jawaban_id.'"')
                  ->update($this->table, $data);
     }
+
+    function update_by_tessoal_answers($tessoal_id, $jawaban_id, $data){
+        $this->db->where('soaljawaban_tessoal_id', $tessoal_id)
+                 ->where_in('soaljawaban_jawaban_id', $jawaban_id)
+                 ->update($this->table, $data);
+    }
+
+    function reset_by_tessoal($tessoal_id, $data){
+        $this->db->where('soaljawaban_tessoal_id', $tessoal_id)
+                 ->update($this->table, $data);
+    }
+
+    function get_by_tessoal_answers($tessoal_id, $jawaban_id){
+        $this->db->where('soaljawaban_tessoal_id', $tessoal_id)
+                 ->where_in('soaljawaban_jawaban_id', $jawaban_id)
+                 ->from($this->table)
+                 ->join('cbt_jawaban', 'cbt_tes_soal_jawaban.soaljawaban_jawaban_id = cbt_jawaban.jawaban_id');
+        return $this->db->get();
+    }
     
     function count_by_kolom($kolom, $isi){
         $this->db->select('COUNT(*) AS hasil')

@@ -86,6 +86,7 @@
                                         <option value="1">Pilihan Ganda</option>
                                         <option value="2">Esai</option>
                                         <option value="3">Jawaban Singkat</option>
+                                        <option value="4">Multiple Choice</option>
                                     </select>
                                 </div>
                                 <label class="col-sm-2 control-label">Tingkat Kesulitan</label>
@@ -316,6 +317,9 @@
                 if(data.tipe==3){
                     $('#form-tambah-jawaban').removeClass('hide');
                     $('#tambah-kunci-jawaban-singkat').val(data.kunci);
+                }else{
+                    $('#form-tambah-jawaban').addClass('hide');
+                    $('#tambah-kunci-jawaban-singkat').val('');
                 }
 
                 $('html, body').animate({

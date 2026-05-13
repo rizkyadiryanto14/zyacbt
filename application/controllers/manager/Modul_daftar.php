@@ -98,6 +98,10 @@ class Modul_daftar extends Member_Controller {
 						$tipe_soal = 'Pilihan Ganda';
 					}else if($temp->soal_tipe==2){
 						$tipe_soal = 'Essay';
+					}else if($temp->soal_tipe==3){
+						$tipe_soal = 'Jawaban Singkat';
+					}else if($temp->soal_tipe==4){
+						$tipe_soal = 'Multiple Choice';
 					}
 
 					if(!empty($temp->soal_audio)){
@@ -238,6 +242,8 @@ class Modul_daftar extends Member_Controller {
 				$record[] = 'Essay';
 			}else if($temp->soal_tipe==3){
 				$record[] = 'Jawaban Singkat';
+			}else if($temp->soal_tipe==4){
+				$record[] = 'Multiple Choice';
 			}
 
 			$soal = $temp->soal_detail;
@@ -261,8 +267,8 @@ class Modul_daftar extends Member_Controller {
             ';
 
 
-            if($temp->soal_tipe==1){
-            	$query_jawaban = $this->cbt_jawaban_model->get_by_soal($temp->soal_id);
+            if($temp->soal_tipe==1 OR $temp->soal_tipe==4){
+				$query_jawaban = $this->cbt_jawaban_model->get_by_soal($temp->soal_id);
 	            if($query_jawaban->num_rows()>0){
 	            	$query_jawaban = $query_jawaban->result();
 	            	$a = 0;

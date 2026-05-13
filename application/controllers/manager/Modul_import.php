@@ -136,13 +136,14 @@ class Modul_import extends Member_Controller {
             while($kosong<2){
                 $kosong=0;
                 $kolom1 = $worksheet->getCellByColumnAndRow(2, $row)->getValue();//jenis, soal atau jawaban
-                $kolom2 = $worksheet->getCellByColumnAndRow(3, $row)->getValue();//isi 
+                $kolom2 = $worksheet->getCellByColumnAndRow(3, $row)->getValue();//isi
                 $kolom3 = $worksheet->getCellByColumnAndRow(4, $row)->getValue();//jawaban benar atau salah
                 $kolom4 = $worksheet->getCellByColumnAndRow(5, $row)->getValue();//tingkat kesulitan
+                $jenis = strtoupper(trim($kolom1));
                 
                 if(empty($kolom1)){ $kosong=+2; }
                 if(empty($kolom2)){ $kosong=+2; }
-                if(empty($kolom4) and $kolom1=='Q'){ $kosong++; }
+                if(empty($kolom4) and ($jenis=='Q' OR $jenis=='QM' OR $jenis=='MC')){ $kosong++; }
                 
                 if($kosong==0){
                 	// Merubah html special char menjadi kode
@@ -154,12 +155,15 @@ class Modul_import extends Member_Controller {
                 	/**
                 	 * Jika tipe adalah Question
                 	 */
-                	if($kolom1=='Q'){
-                		$question['soal_topik_id'] = $id_topik;
-			        	$question['soal_detail'] = $kolom2;
-			        	$question['soal_tipe'] = '1';
-			        	$question['soal_difficulty'] = $kolom4;
-			        	$question['soal_aktif'] = 1;
+					if($jenis=='Q' OR $jenis=='QM' OR $jenis=='MC'){
+						$question['soal_topik_id'] = $id_topik;
+						$question['soal_detail'] = $kolom2;
+						$question['soal_tipe'] = '1';
+						if($jenis=='QM' OR $jenis=='MC'){
+							$question['soal_tipe'] = '4';
+						}
+						$question['soal_difficulty'] = $kolom4;
+						$question['soal_aktif'] = 1;
 
                 		$soal_id = $this->cbt_soal_model->save($question);
                 		$jmlsoalsukses++;
@@ -168,12 +172,17 @@ class Modul_import extends Member_Controller {
                 	/**
                 	 * Jika tipe adalah Answer
                 	 */
-                	}else if($kolom1=='A'){
+					}else if($jenis=='A'){
 				        $answer['jawaban_detail'] = $kolom2;
 				        if(!empty($kolom3)){
-				        	$answer['jawaban_benar'] = $kolom3;
+							$kolom3 = strtoupper(trim($kolom3));
+							if($kolom3=='1' OR $kolom3=='BENAR' OR $kolom3=='TRUE'){
+								$answer['jawaban_benar'] = '1';
+							}else{
+								$answer['jawaban_benar'] = '0';
+							}
 				        }else{
-				        	$answer['jawaban_benar'] = '0';
+							$answer['jawaban_benar'] = '0';
 				        }
 				        $answer['jawaban_aktif'] = 1;
 				        $answer['jawaban_soal_id'] = $soal_id;

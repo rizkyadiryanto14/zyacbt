@@ -39,7 +39,8 @@
                     <div class="box-title">Import Soal dari Spreadsheet</div>
 					<div class="box-tools pull-right">
 						<div class="dropdown pull-right">
-							<a href="<?php echo base_url(); ?>public/form/form-soal-ganda.xlsx">Form Excel Soal Pilihan Ganda</a>
+							<a href="<?php echo base_url(); ?>public/form/form-soal-ganda.xlsx">Form Excel Soal Pilihan Ganda / Multiple Choice</a>
+							<p class="help-block">Gunakan kode Q untuk pilihan ganda biasa, QM atau MC untuk multiple choice, dan A untuk jawaban. Pada baris A, isi kolom benar dengan 1/BENAR untuk setiap jawaban yang menjadi kunci.</p>
     					</div>
     				</div>
                 </div><!-- /.box-header -->
