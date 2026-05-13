@@ -26,6 +26,16 @@ class Cbt_soal_model extends CI_Model{
         return $this->db->get();
     }
 
+    function count_by_topik_tipe_kesulitan($topik, $tipe, $kesulitan){
+        $tipe_sql = '';
+        if($tipe!=0){
+            $tipe_sql = ' AND soal_tipe="'.$tipe.'"';
+        }
+        $sql = 'SELECT COUNT(*) AS hasil FROM cbt_soal WHERE soal_topik_id="'.$topik.'" AND soal_difficulty="'.$kesulitan.'" '.$tipe_sql;
+
+        return $this->db->query($sql);
+    }
+
     function get_all(){
         $this->db->from($this->table)
                  ->order_by('soal_id', 'ASC');

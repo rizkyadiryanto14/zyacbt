@@ -378,7 +378,12 @@
                             notify_success(obj.pesan);
                             $('#btn-soal-'+obj.nomor_soal).removeClass('btn-default');
                             $('#btn-soal-'+obj.nomor_soal).removeClass('btn-warning');
-                            $('#btn-soal-'+obj.nomor_soal).addClass('btn-primary');
+                            $('#btn-soal-'+obj.nomor_soal).removeClass('btn-primary');
+                            if(obj.dijawab==0){
+                                $('#btn-soal-'+obj.nomor_soal).addClass('btn-default');
+                            }else{
+                                $('#btn-soal-'+obj.nomor_soal).addClass('btn-primary');
+                            }
                         }else if(obj.status==2){
                             window.location.reload();
                         }else{

@@ -267,7 +267,7 @@ class Tes_tambah extends Member_Controller {
                 $status['status'] = 0;
                 $status['pesan'] = 'Data Soal tidak bisa di tambah. Tes masih digunakan.';
             }else{
-                $jml_soal = $this->cbt_soal_model->count_by_kolom('soal_topik_id', $data['tset_topik_id'])->row()->hasil;
+                $jml_soal = $this->cbt_soal_model->count_by_topik_tipe_kesulitan($data['tset_topik_id'], $data['tset_tipe'], $data['tset_difficulty'])->row()->hasil;
 
                 // Apakah jml soal yang dimasukkan sudah sesuai dengan jumlah soal pada topik
                 if($data['tset_jumlah']<=$jml_soal){
@@ -412,11 +412,21 @@ class Tes_tambah extends Member_Controller {
 			
 			$query_topik = $this->cbt_topik_model->get_by_kolom_limit('topik_id', $temp->tset_topik_id, 1)->row();
 			$query_modul = $this->cbt_modul_model->get_by_kolom_limit('modul_id', $query_topik->topik_modul_id, 1)->row();
-			
+			$tipe_soal = 'Semua';
+			if($temp->tset_tipe==1){
+				$tipe_soal = 'Pilihan Ganda';
+			}else if($temp->tset_tipe==2){
+				$tipe_soal = 'Essay';
+			}else if($temp->tset_tipe==3){
+				$tipe_soal = 'Jawaban Singkat';
+			}else if($temp->tset_tipe==4){
+				$tipe_soal = 'Multiple Choice';
+			}
+
 			if(!empty($query_modul->modul_nama)){
-				$record[] = 'Modul '.$query_modul->modul_nama.'<br />'.$query_topik->topik_nama.' ['.$temp->tset_jumlah.'] ['.$temp->tset_jawaban.']'.$ket_acak;
+				$record[] = 'Modul '.$query_modul->modul_nama.'<br />'.$query_topik->topik_nama.' ['.$tipe_soal.'] ['.$temp->tset_jumlah.'] ['.$temp->tset_jawaban.']'.$ket_acak;
 			}else{
-				$record[] = $query_topik->topik_nama.' ['.$temp->tset_jumlah.'] ['.$temp->tset_jawaban.']'.$ket_acak;
+				$record[] = $query_topik->topik_nama.' ['.$tipe_soal.'] ['.$temp->tset_jumlah.'] ['.$temp->tset_jawaban.']'.$ket_acak;
 			}
             $record[] = '<a onclick="hapus_soal(\''.$temp->tset_id.'\')" title="Hapus Daftar Soal" style="cursor: pointer;" class="btn btn-default btn-xs"><span class="glyphicon glyphicon-remove"></span></a>';
 

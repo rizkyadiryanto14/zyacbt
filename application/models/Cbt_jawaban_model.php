@@ -45,6 +45,22 @@ class Cbt_jawaban_model extends CI_Model{
     }
 
     /**
+     * Mendapatkan jawaban untuk soal multiple choice dengan semua kunci benar.
+     */
+    function get_by_soal_multi_limit($soal, $limit){
+        $query_benar = $this->db->query('SELECT COUNT(*) AS hasil FROM cbt_jawaban WHERE jawaban_soal_id='.$soal.' AND jawaban_benar=1')->row();
+        $limit_salah = $limit-$query_benar->hasil;
+
+        if($limit_salah<=0){
+            $sql = 'SELECT jawaban_id FROM cbt_jawaban WHERE cbt_jawaban.jawaban_soal_id='.$soal.' AND cbt_jawaban.jawaban_benar=1 ORDER BY RAND() LIMIT '.$limit;
+        }else{
+            $sql = '(SELECT jawaban_id FROM cbt_jawaban WHERE cbt_jawaban.jawaban_soal_id='.$soal.' AND cbt_jawaban.jawaban_benar=1) UNION (SELECT jawaban_id FROM cbt_jawaban WHERE cbt_jawaban.jawaban_soal_id='.$soal.' AND cbt_jawaban.jawaban_benar=0 ORDER BY RAND() LIMIT '.$limit_salah.') ORDER BY RAND()';
+        }
+
+        return $this->db->query($sql);
+    }
+
+    /**
      * Mendapatkan jawaban tanpa diacak
      *
      * @param      <type>  $soal   The soal

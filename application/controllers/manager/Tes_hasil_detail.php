@@ -102,6 +102,8 @@ class Tes_hasil_detail extends Member_Controller {
 				$record[] = 'Essay';
 			}else if($temp->soal_tipe==3){
 				$record[] = 'Jawaban Singkat';
+			}else if($temp->soal_tipe==4){
+				$record[] = 'Multiple Choice';
 			}
 
 			$soal = $temp->soal_detail;
@@ -125,8 +127,8 @@ class Tes_hasil_detail extends Member_Controller {
 
             // cek tipe soal
             // Jika soal adalah jenis pilihan ganda
-            if($temp->soal_tipe==1){
-            	$query_jawaban = $this->cbt_tes_soal_jawaban_model->get_by_tessoal($temp->tessoal_id);
+            if($temp->soal_tipe==1 OR $temp->soal_tipe==4){
+				$query_jawaban = $this->cbt_tes_soal_jawaban_model->get_by_tessoal($temp->tessoal_id);
 	            if($query_jawaban->num_rows()>0){
 	            	$query_jawaban = $query_jawaban->result();
 	            	$a = 0;

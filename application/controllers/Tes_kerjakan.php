@@ -144,8 +144,7 @@ class Tes_kerjakan extends Tes_Controller {
         $this->form_validation->set_rules('tes-user-id', 'Tes User','required|strip_tags');
         $this->form_validation->set_rules('tes-soal-id', 'Soal','required|strip_tags');
         $this->form_validation->set_rules('tes-soal-nomor', 'Nomor Soal','required|strip_tags');
-        $this->form_validation->set_rules('soal-jawaban', 'Jawaban','required|strip_tags');
-        
+
         if($this->form_validation->run() == TRUE){
             $jawaban = $this->input->post('soal-jawaban', TRUE);
             $tes_id = $this->input->post('tes-id', TRUE);
@@ -176,6 +175,13 @@ class Tes_kerjakan extends Tes_Controller {
 
                     // Mengecek jenis soal
                     if($query_soal->soal_tipe==1){
+                        if($jawaban===NULL OR $jawaban===''){
+                            $this->db->trans_complete();
+                            $status['status'] = 0;
+                            $status['pesan'] = 'Jawaban tidak boleh kosong';
+                            echo json_encode($status);
+                            return;
+                        }
                         // Mendapatkan data tes
                         $query_tes = $this->cbt_tes_model->get_by_kolom_limit('tes_id', $tes_id, 1)->row();
 
@@ -202,7 +208,48 @@ class Tes_kerjakan extends Tes_Controller {
                         $status['nomor_soal'] = $tes_soal_nomor;
                         $status['pesan'] = 'Jawaban yang dipilih berhasil disimpan';
                         
+                    }else if($query_soal->soal_tipe==4){
+                        // Mendapatkan data tes
+                        $query_tes = $this->cbt_tes_model->get_by_kolom_limit('tes_id', $tes_id, 1)->row();
+
+                        if(empty($jawaban)){
+                            $jawaban = array();
+                        }else if(!is_array($jawaban)){
+                            $jawaban = array($jawaban);
+                        }
+
+                        $jawaban = array_map('intval', $jawaban);
+                        $jawaban = array_values(array_unique($jawaban));
+
+                        // Reset semua pilihan, lalu simpan pilihan yang dicentang.
+                        $data_jawaban['soaljawaban_selected'] = 0;
+                        $this->cbt_tes_soal_jawaban_model->reset_by_tessoal($tes_soal_id, $data_jawaban);
+
+                        if(count($jawaban)>0){
+                            $data_jawaban['soaljawaban_selected'] = 1;
+                            $this->cbt_tes_soal_jawaban_model->update_by_tessoal_answers($tes_soal_id, $jawaban, $data_jawaban);
+                            $data_tes_soal['tessoal_nilai'] = $this->hitung_nilai_multiple_choice($tes_soal_id, $query_tes);
+                            $status['dijawab'] = 1;
+                        }else{
+                            $data_tes_soal['tessoal_nilai'] = $query_tes->tes_score_unanswered;
+                            $data_tes_soal['tessoal_change_time'] = NULL;
+                            $status['dijawab'] = 0;
+                        }
+
+                        $this->cbt_tes_soal_model->update('tessoal_id', $tes_soal_id, $data_tes_soal);
+
+                        $status['status'] = 1;
+                        $status['nomor_soal'] = $tes_soal_nomor;
+                        $status['pesan'] = 'Jawaban yang dipilih berhasil disimpan';
+
                     }else if($query_soal->soal_tipe==2){
+                        if($jawaban===NULL OR $jawaban===''){
+                            $this->db->trans_complete();
+                            $status['status'] = 0;
+                            $status['pesan'] = 'Jawaban tidak boleh kosong';
+                            echo json_encode($status);
+                            return;
+                        }
                         // Mengupdate change time, dan jawaban essay
                         $data_tes_soal['tessoal_jawaban_text'] = $jawaban;
                         $data_tes_soal['tessoal_nilai'] = 0;
@@ -212,6 +259,13 @@ class Tes_kerjakan extends Tes_Controller {
                         $status['nomor_soal'] = $tes_soal_nomor;
                         $status['pesan'] = 'Jawaban yang dimasukkan berhasil disimpan';
                     }else if($query_soal->soal_tipe==3){
+                        if($jawaban===NULL OR $jawaban===''){
+                            $this->db->trans_complete();
+                            $status['status'] = 0;
+                            $status['pesan'] = 'Jawaban tidak boleh kosong';
+                            echo json_encode($status);
+                            return;
+                        }
                         // Mendapatkan data tes
                         $query_tes = $this->cbt_tes_model->get_by_kolom_limit('tes_id', $tes_id, 1)->row();
                         
@@ -245,6 +299,52 @@ class Tes_kerjakan extends Tes_Controller {
         }
         
         echo json_encode($status);
+    }
+
+    private function hitung_nilai_multiple_choice($tes_soal_id, $query_tes){
+        $query_jawaban = $this->cbt_tes_soal_jawaban_model->get_by_tessoal($tes_soal_id);
+        $total_benar = 0;
+        $total_salah = 0;
+        $benar_dipilih = 0;
+        $salah_dipilih = 0;
+
+        if($query_jawaban->num_rows()>0){
+            foreach ($query_jawaban->result() as $jawaban) {
+                if($jawaban->jawaban_benar==1){
+                    $total_benar++;
+                    if($jawaban->soaljawaban_selected==1){
+                        $benar_dipilih++;
+                    }
+                }else{
+                    $total_salah++;
+                    if($jawaban->soaljawaban_selected==1){
+                        $salah_dipilih++;
+                    }
+                }
+            }
+        }
+
+        if($total_benar==0 OR ($benar_dipilih==0 AND $salah_dipilih==0)){
+            return $query_tes->tes_score_unanswered;
+        }
+
+        if($benar_dipilih==$total_benar AND $salah_dipilih==0){
+            return $query_tes->tes_score_right;
+        }
+
+        $rasio_benar = $benar_dipilih/$total_benar;
+        $rasio_salah = 0;
+        if($total_salah>0){
+            $rasio_salah = $salah_dipilih/$total_salah;
+        }
+
+        $raw = $rasio_benar-$rasio_salah;
+        if($raw<=0){
+            return $query_tes->tes_score_wrong;
+        }
+
+        $nilai = $query_tes->tes_score_wrong+(($query_tes->tes_score_right-$query_tes->tes_score_wrong)*$raw);
+        return round($nilai, 2);
     }
 
     /**
@@ -466,7 +566,7 @@ class Tes_kerjakan extends Tes_Controller {
                     $data['tes_soal_nomor'] = $query_soal->tessoal_order;
 
                     $soal = $soal.'<div class="form-group">';
-                    if($query_soal->soal_tipe==1){
+                    if($query_soal->soal_tipe==1 OR $query_soal->soal_tipe==4){
                         $query_jawaban = $this->cbt_tes_soal_jawaban_model->get_by_tessoal($query_soal->tessoal_id);
                         if($query_jawaban->num_rows()>0){
                             $query_jawaban = $query_jawaban->result();
@@ -475,10 +575,18 @@ class Tes_kerjakan extends Tes_Controller {
                                 $temp_jawaban = $jawaban->jawaban_detail;
                                 $temp_jawaban = str_replace("[base_url]", base_url(), $temp_jawaban);
 
-                                if($jawaban->soaljawaban_selected==1){
-                                    $soal = $soal.'<div class="radio"><label><input type="radio" onchange="jawab()" name="soal-jawaban" value="'.$jawaban->soaljawaban_jawaban_id.'" checked> '.$temp_jawaban.'</label></div>';
+                                if($query_soal->soal_tipe==4){
+                                    if($jawaban->soaljawaban_selected==1){
+                                        $soal = $soal.'<div class="checkbox"><label><input type="checkbox" onchange="jawab()" name="soal-jawaban[]" value="'.$jawaban->soaljawaban_jawaban_id.'" checked> '.$temp_jawaban.'</label></div>';
+                                    }else{
+                                        $soal = $soal.'<div class="checkbox"><label><input type="checkbox" onchange="jawab()" name="soal-jawaban[]" value="'.$jawaban->soaljawaban_jawaban_id.'" > '.$temp_jawaban.'</label></div>';
+                                    }
                                 }else{
-                                    $soal = $soal.'<div class="radio"><label><input type="radio" onchange="jawab()" name="soal-jawaban" value="'.$jawaban->soaljawaban_jawaban_id.'" > '.$temp_jawaban.'</label></div>';
+                                    if($jawaban->soaljawaban_selected==1){
+                                        $soal = $soal.'<div class="radio"><label><input type="radio" onchange="jawab()" name="soal-jawaban" value="'.$jawaban->soaljawaban_jawaban_id.'" checked> '.$temp_jawaban.'</label></div>';
+                                    }else{
+                                        $soal = $soal.'<div class="radio"><label><input type="radio" onchange="jawab()" name="soal-jawaban" value="'.$jawaban->soaljawaban_jawaban_id.'" > '.$temp_jawaban.'</label></div>';
+                                    }
                                 }
                             }
                         }
